@@ -1,0 +1,364 @@
+<div class="relative min-h-screen bg-gray-50">
+  <app-side-navbar></app-side-navbar>
+  
+  <div class="md:pl-64 flex flex-col min-h-screen">
+    <app-admin-header></app-admin-header>
+
+    <main class="p-6 flex-1">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex justify-between items-center mb-6">
+          <h1 class="text-2xl font-bold text-gray-800">Movie Management</h1>
+          <button (click)="openAddForm()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+            + Add Movie
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="mb-6">
+          <div class="relative">
+            <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()" 
+                   placeholder="Search by title or language..." 
+                   class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="error" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+          {{ error }}
+          <button (click)="error = null" class="float-right font-bold">&times;</button>
+        </div>
+
+        <div *ngIf="loading" class="flex justify-center items-center h-64">
+          <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        </div>
+
+        <div *ngIf="!loading" class="bg-white rounded-lg shadow overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full">
+              <thead class="bg-gray-100">
+                <tr>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Poster</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Title</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Language</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Rating</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Duration</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                <tr *ngFor="let movie of paginatedMovies" class="hover:bg-gray-50">
+                  <td class="px-6 py-4">
+                    <img [src]="movie.poster" 
+                          [alt]="movie.title" 
+                          class="w-16 h-24 object-cover rounded"
+                          (error)="handleImageError($event)">
+                  </td>
+                  <td class="px-6 py-4 font-medium text-gray-900">
+                    <div class="font-semibold">{{ movie.title }}</div>
+                    <div class="text-xs text-gray-500 mt-1">
+                      <span *ngFor="let genre of movie.genre; let last = last">
+                        {{ genre }}{{ !last ? ', ' : '' }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">{{ movie.language }}</td>
+                  <td class="px-6 py-4">
+                    <span class="px-2 py-1 text-xs font-semibold leading-5 rounded-full" 
+                          [ngClass]="{
+                            'bg-red-100 text-red-800': movie.rating === 'A',
+                            'bg-yellow-100 text-yellow-800': movie.rating === 'UA',
+                            'bg-green-100 text-green-800': movie.rating === 'U'
+                          }">
+                      {{ movie.rating }}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4">{{ movie.duration }}</td>
+                  <td class="px-6 py-4">
+                    <div class="flex space-x-2">
+                      <button (click)="openViewModal(movie)" 
+                              class="px-3 py-1 text-sm bg-gray-100 text-gray-600 rounded hover:bg-gray-200">
+                        View
+                      </button>
+                      <button (click)="openEditForm(movie)" 
+                              class="px-3 py-1 text-sm bg-blue-100 text-blue-600 rounded hover:bg-blue-200">
+                        Edit
+                      </button>
+                      <button (click)="confirmDelete(movie._id)" 
+                              class="px-3 py-1 text-sm bg-red-100 text-red-600 rounded hover:bg-red-200">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="movies.length === 0">
+                  <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                    No movies found. Add your first movie!
+                  </td>
+                </tr>
+              </tbody>     
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <!-- <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+            <div class="text-sm text-gray-700">
+              Showing <span class="font-medium">{{ (currentPage - 1) * itemsPerPage + 1 }}</span> to 
+                <span class="font-medium">{{ getEndIndex() }}</span>              
+                <span class="font-medium">{{ filteredMovies.length }}</span> results
+            </div>
+            <div class="flex space-x-2">
+              <button (click)="prevPage()" [disabled]="currentPage === 1" 
+                      class="px-3 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                Previous
+              </button>
+              <button (click)="nextPage()" [disabled]="currentPage * itemsPerPage >= filteredMovies.length" 
+                      class="px-3 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                Next
+              </button>
+            </div>
+          </div> -->
+
+          <!-- Pagination -->
+<!-- Pagination -->
+<div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+  <div class="text-sm text-gray-700">
+    Showing <span class="font-medium">{{ (currentPage - 1) * itemsPerPage + 1 }}</span> to 
+    <span class="font-medium">{{ getEndIndex() }}</span> of 
+    <span class="font-medium">{{ filteredMovies.length }}</span> results
+  </div>
+  <div class="flex items-center space-x-1">
+    <button (click)="goToPage(1)" [disabled]="currentPage === 1"
+            class="px-2 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+      &laquo;
+    </button>
+    <!-- <button (click)="prevPage()" [disabled]="currentPage === 1"
+            class="px-2 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+      &lsaquo;
+    </button> -->
+    
+    <ng-container *ngFor="let page of getPageNumbers()">
+      <button (click)="goToPage(page)"
+              [class.bg-blue-600]="page === currentPage"
+              [class.text-white]="page === currentPage"
+              [class.bg-white]="page !== currentPage"
+              class="px-3 py-1 border rounded-md text-sm font-medium">
+        {{ page }}
+      </button>
+    </ng-container>
+    
+    <!-- <button (click)="nextPage()" [disabled]="currentPage === getTotalPages()"
+            class="px-2 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+      &rsaquo;
+    </button> -->
+    <button (click)="goToPage(getTotalPages())" [disabled]="currentPage === getTotalPages()"
+            class="px-2 py-1 border rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+      &raquo;
+    </button>
+  </div>
+</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div *ngIf="showDeleteConfirmation" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+      <div class="p-6">
+        <h3 class="text-lg font-medium text-gray-900">Confirm Deletion</h3>
+        <div class="mt-2">
+          <p class="text-sm text-gray-500">Are you sure you want to delete this movie? This action cannot be undone.</p>
+        </div>
+        <div class="mt-4 flex justify-end space-x-3">
+          <button (click)="showDeleteConfirmation = false" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button (click)="deleteMovie()" type="button" class="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Movie Modal -->
+  <div *ngIf="showViewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-bold">Movie Details</h2>
+        <button (click)="closeViewModal()" class="text-gray-500 hover:text-gray-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6">
+        <div class="flex flex-col md:flex-row gap-6">
+          <div class="md:w-1/3">
+            <img [src]="selectedMovie?.poster" 
+                 [alt]="selectedMovie?.title" 
+                 class="w-full h-auto rounded-lg shadow-md"
+                 (error)="handleImageError($event)">
+          </div>
+          <div class="md:w-2/3">
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">{{ selectedMovie?.title }}</h3>
+            
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span *ngFor="let genre of selectedMovie?.genre" class="px-2 py-1 bg-gray-100 text-gray-800 text-xs rounded-full">
+                {{ genre }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <p class="text-sm text-gray-500">Language</p>
+                <p class="font-medium">{{ selectedMovie?.language }}</p>
+              </div>
+              <div>
+                <p class="text-sm text-gray-500">Rating</p>
+                <p class="font-medium">{{ selectedMovie?.rating }}</p>
+              </div>
+              <div>
+                <p class="text-sm text-gray-500">Duration</p>
+                <p class="font-medium">{{ selectedMovie?.duration }}</p>
+              </div>
+              <div>
+                <p class="text-sm text-gray-500">Formats</p>
+                <p class="font-medium">{{ selectedMovie?.formats?.join(', ') }}</p>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <p class="text-sm text-gray-500">Synopsis</p>
+              <p class="text-gray-700">{{ selectedMovie?.synopsis }}</p>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4">
+              <button (click)="closeViewModal()" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                Cancel
+              </button>
+              <button (click)="openEditForm(selectedMovie!)" class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700">
+                Edit Movie
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Movie Form Modal -->
+  <div *ngIf="showForm" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="absolute inset-0" (click)="closeForm()"></div>
+    
+    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-bold">{{ isEditing ? 'Edit Movie' : 'Add New Movie' }}</h2>
+        <button (click)="closeForm()" class="text-gray-500 hover:text-gray-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form [formGroup]="movieForm" (ngSubmit)="onSubmit()" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Title*</label>
+            <input type="text" formControlName="title" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="movieForm.get('title')?.invalid && movieForm.get('title')?.touched" class="text-red-500 text-xs mt-1">
+              Title is required
+            </div>
+          </div>
+
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Poster URL*</label>
+            <input type="text" formControlName="poster" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="movieForm.get('poster')?.invalid && movieForm.get('poster')?.touched" class="text-red-500 text-xs mt-1">
+              Poster URL is required and must be valid
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Rating*</label>
+            <select formControlName="rating" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option *ngFor="let rating of ratingOptions" [value]="rating">{{ rating }}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Language*</label>
+            <select formControlName="language" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option *ngFor="let lang of languageOptions" [value]="lang">{{ lang }}</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Genre*</label>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div *ngFor="let genre of genreOptions" class="flex items-center">
+                <input type="checkbox" [id]="'genre-' + genre" [value]="genre" 
+                        [checked]="movieForm.get('genres')?.value?.includes(genre)"
+                        (change)="onGenreChange($event)" class="h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                <label [for]="'genre-' + genre" class="ml-2 text-sm text-gray-700">{{ genre }}</label>
+              </div>
+            </div>
+            <div *ngIf="movieForm.get('genres')?.invalid && movieForm.get('genres')?.touched" class="text-red-500 text-xs mt-1">
+              At least one genre is required
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Formats*</label>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div *ngFor="let format of formatOptions" class="flex items-center">
+                <input type="checkbox" [id]="'format-' + format" [value]="format" 
+                        [checked]="movieForm.get('formats')?.value?.includes(format)"
+                        (change)="onFormatChange($event)" class="h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                <label [for]="'format-' + format" class="ml-2 text-sm text-gray-700">{{ format }}</label>
+              </div>
+            </div>
+            <div *ngIf="movieForm.get('formats')?.invalid && movieForm.get('formats')?.touched" class="text-red-500 text-xs mt-1">
+              At least one format is required
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Duration*</label>
+            <input type="text" formControlName="duration" placeholder="2h 30min" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div *ngIf="movieForm.get('duration')?.invalid && movieForm.get('duration')?.touched" class="text-red-500 text-xs mt-1">
+              Duration is required
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Synopsis*</label>
+          <textarea formControlName="synopsis" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div *ngIf="movieForm.get('synopsis')?.invalid && movieForm.get('synopsis')?.touched" class="text-red-500 text-xs mt-1">
+            Synopsis is required
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" (click)="closeForm()" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="movieForm.invalid || loading" 
+                  class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:bg-blue-300 flex items-center">
+            <svg *ngIf="loading" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ isEditing ? 'Update Movie' : 'Save Movie' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

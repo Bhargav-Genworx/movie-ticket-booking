@@ -1,0 +1,158 @@
+<div class="relative min-h-screen bg-gray-50">
+  <app-side-navbar></app-side-navbar>
+
+  <div class="md:pl-64 flex flex-col min-h-screen w-full">
+    <app-admin-header></app-admin-header>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+      <main class="flex-1 overflow-y-auto p-6">
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h1 class="text-2xl font-bold text-gray-800 mb-6">Admin Help Center</h1>
+          <p class="text-gray-600 mb-8">
+            This guide provides a detailed overview of all the functionalities and tools available in your admin portal.
+            Each section below explains how to perform key tasks and what information you can expect to see.
+          </p>
+
+          <!-- 1. Dashboard -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">1. Dashboard</h2>
+            <p class="text-gray-700 mb-4">
+              The dashboard is your central hub for monitoring the system's performance at a glance. The data displayed here is for informational purposes and provides a high-level overview of the platform's health.
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-gray-600">
+              <li>
+                <span class="font-medium">Active Movies:</span> Shows the total number of movies currently in your catalog.
+              </li>
+              <li>
+                <span class="font-medium">Today's Bookings:</span> Displays the total number of tickets booked for shows scheduled on the current date.
+              </li>
+              <li>
+                <span class="font-medium">Total Revenue:</span> The total revenue generated from all tickets sold, including fees. This data can be filtered by a specific time range to track trends.
+              </li>
+              <li>
+                <span class="font-medium">Comparison Text:</span> The small text below each metric indicates the change compared to the previous period (e.g., yesterday, last week), helping you understand performance trends.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 2. Movies Management -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">2. Movies Management</h2>
+            <p class="text-gray-700 mb-4">
+              This section allows you to manage the entire movie catalog. You can add new movies, or edit/delete existing ones.
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-gray-600">
+              <li>
+                <span class="font-medium">Add Movie:</span> Click the <span class="inline-block bg-blue-600 text-white text-xs px-2 py-1 rounded-full">`+ Add Movie`</span> button to open a form.
+                <ul class="list-circle list-inside ml-6 mt-1">
+                  <li><span class="font-medium">ID:</span> Provide a unique identifier for the movie (e.g., `M001`). This ID will be used for linking in other services.</li>
+                  <li><span class="font-medium">Details:</span> Fill in all required fields like title, poster URL, rating, language, and synopsis.</li>
+                  <li><span class="font-medium">Genre/Format:</span> Select multiple options for genres and formats using the checkboxes provided.</li>
+                </ul>
+              </li>
+              <li>
+                <span class="font-medium">Edit Movie:</span> Find a movie in the table and click the <span class="inline-block bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded-full">`Edit`</span> button. This opens the form with the movie's current details pre-filled.
+              </li>
+              <li>
+                <span class="font-medium">Delete Movie:</span> Click the <span class="inline-block bg-red-100 text-red-600 text-xs px-2 py-1 rounded-full">`Delete`</span> button next to a movie to open a confirmation modal. Deleting a movie is a permanent action that will also remove all associated shows and seat layouts from the system.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 3. Shows Management -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">3. Shows Management</h2>
+            <p class="text-gray-700 mb-4">
+              This powerful tool allows you to schedule showtimes for your movies on specific screens. The interface displays a grid of standard time slots for a selected date.
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-gray-600">
+              <li>
+                <span class="font-medium">Date/Screen Filters:</span> Use the date picker and screen dropdown to view shows for a specific day and screen.
+              </li>
+              <li>
+                <span class="font-medium">Add Show:</span> For any empty time slot, a <span class="inline-block border border-dashed border-gray-300 text-gray-500 text-xs px-2 py-1 rounded-lg">`Add Show`</span> button will be available. Clicking it opens a form to select a movie and set pricing.
+              </li>
+              <li>
+                <span class="font-medium">View/Edit/Delete:</span> For an already allocated show, you can click <span class="inline-block bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">`View`</span> to see its details, <span class="inline-block bg-blue-200 text-blue-700 text-xs px-2 py-1 rounded-full">`Edit`</span> to modify its details, or <span class="inline-block bg-red-200 text-red-700 text-xs px-2 py-1 rounded-full">`Delete`</span> to remove it. Deleting a show also removes its seating layout and marks associated bookings as cancelled.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 4. Seating Management -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">4. Seating Management</h2>
+            <p class="text-gray-700 mb-4">
+              This real-time utility gives you granular control over the seat map for any given show. You can manually adjust the status of seats to handle specific operational needs.
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-gray-600">
+              <li>
+                <span class="font-medium">Filter by Show:</span> Select a show from the dropdown to load its seat layout.
+              </li>
+              <li>
+                <span class="font-medium">Select Seats:</span> Click on any `Available` or `Blocked` seat to select it. <span class="font-bold text-gray-500">`Booked`</span> seats cannot be selected.
+              </li>
+              <li>
+                <span class="font-medium">Block/Unblock:</span> After selecting seats and providing a reason, click the <span class="inline-block bg-red-600 text-white text-xs px-2 py-1 rounded-full">`Block Seats`</span> or <span class="inline-block bg-green-600 text-white text-xs px-2 py-1 rounded-full">`Unblock Seats`</span> buttons to change their status.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 5. Reports Management -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">5. Reports Management</h2>
+            <p class="text-gray-700 mb-4">
+              This section provides powerful analytics to track the performance of your platform.
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-gray-600">
+              <li>
+                <span class="font-medium">Date Range Filter:</span> Use the date inputs to filter all dashboard data and reports by a specific time period.
+              </li>
+              <li>
+                <span class="font-medium">Export CSV:</span> Buttons are available to download the displayed data as a CSV file for external analysis.
+              </li>
+            </ul>
+          </div>
+
+          <!-- 6. Profile Setup -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">6. Profile Setup</h2>
+            <p class="text-gray-700 mb-4">
+              You can manage your own personal information here. This section is shared with the user portal and allows you to update your name, email, and date of birth. It is a private, authenticated route that ensures only you can access or modify your personal information.
+            </p>
+          </div>
+          
+          <!-- 7. Frequently Asked Questions -->
+          <div class="mb-8 border-b pb-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">7. Frequently Asked Questions</h2>
+            <div class="space-y-4">
+              <details class="bg-gray-100 rounded-lg p-4 cursor-pointer">
+                <summary class="font-medium text-gray-800">Why are some buttons disabled?</summary>
+                <p class="text-sm text-gray-600 mt-2">
+                  Buttons are often disabled to prevent invalid actions. For example, the "Delete Show" button may be disabled if no show is selected, and "Add Show" buttons are disabled for past time slots.
+                </p>
+              </details>
+              <details class="bg-gray-100 rounded-lg p-4 cursor-pointer">
+                <summary class="font-medium text-gray-800">What happens when I delete a movie?</summary>
+                <p class="text-sm text-gray-600 mt-2">
+                  Deleting a movie is a permanent action. The system will automatically delete all scheduled shows and their associated seating layouts for that movie to maintain data integrity.
+                </p>
+              </details>
+              <details class="bg-gray-100 rounded-lg p-4 cursor-pointer">
+                <summary class="font-medium text-gray-800">How do I generate analytics charts?</summary>
+                <p class="text-sm text-gray-600 mt-2">
+                  The dashboard charts are generated automatically when the page loads. You can use the date filters and dropdowns at the top of the dashboard to change the data displayed in the charts.
+                </p>
+              </details>
+              <details class="bg-gray-100 rounded-lg p-4 cursor-pointer">
+                <summary class="font-medium text-gray-800">Why is the booking status 'cancelled' after a show is deleted?</summary>
+                <p class="text-sm text-gray-600 mt-2">
+                  When a show is deleted, any existing bookings for that show are automatically updated to a 'cancelled' status to reflect that the event is no longer taking place. This prevents users from trying to access a show that no longer exists.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>

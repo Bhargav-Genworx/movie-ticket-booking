@@ -1,0 +1,51 @@
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+class SeatInfo(BaseModel):
+    seatId: str
+    seatNumber: str
+    price: float
+
+class BookingBase(BaseModel):
+    userId: str
+    showId: str
+    seats: List[SeatInfo]
+    totalAmount: float = Field(..., gt=0)
+    bookingDate: datetime = Field(default_factory=datetime.utcnow)
+    status: str = Field(default="confirmed", pattern="^(confirmed|cancelled|pending)$")
+    paymentStatus: str = Field(default="pending", pattern="^(pending|completed|failed|refunded)$")
+    couponCode: Optional[str] = None
+    discount: float = Field(default=0.0, ge=0)
+    addOns: Optional[Dict[str, Any]] = {}  # snacks, parking, etc.
+
+class BookingCreate(BookingBase):
+    id: str = Field(..., alias="_id")  # Custom ID like 'B001'
+
+class BookingUpdate(BaseModel):
+    status: Optional[str] = Field(None, pattern="^(confirmed|cancelled|pending)$")
+    paymentStatus: Optional[str] = Field(None, pattern="^(pending|completed|failed|refunded)$")
+    totalAmount: Optional[float] = Field(None, gt=0)
+    discount: Optional[float] = Field(None, ge=0)
+    addOns: Optional[Dict[str, Any]] = None
+
+class BookingResponse(BookingBase):
+    id: str = Field(alias="_id")
+    qrCode: Optional[str] = None
+    createdAt: Optional[datetime] = None
+    updatedAt: Optional[datetime] = None
+
+    class Config:
+        populate_by_name = True
+        json_encoders = {
+            datetime: lambda v: v.isoformat() if v else None
+        }
+
+class BookingInDB(BookingBase):
+    id: str = Field(alias="_id")
+    qrCode: Optional[str] = None
+    createdAt: Optional[datetime] = None
+    updatedAt: Optional[datetime] = None
+
+    class Config:
+        populate_by_name = True

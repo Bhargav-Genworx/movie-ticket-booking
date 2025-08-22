@@ -1,0 +1,298 @@
+<div class="relative min-h-screen bg-gray-50">
+  <app-side-navbar></app-side-navbar>
+
+  <div class="md:pl-64 flex flex-col min-h-screen">
+    <app-admin-header></app-admin-header>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+      <main class="flex-1 overflow-y-auto p-6">
+        <div class="max-w-6xl mx-auto">
+          <div class="mb-6 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-800">Show Allocation</h1>
+            <div class="flex gap-4 items-center">
+              <input type="date" [(ngModel)]="selectedDate" (change)="fetchData()" [min]="todayDate" [max]="tomorrowDate"
+                     class="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <select [(ngModel)]="selectedScreenId" (change)="getFilteredScreens()"
+                      class="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Screens</option>
+                <option *ngFor="let screen of screens" [value]="screen._id">{{ screen.name }}</option>
+              </select>
+              <button (click)="openAddCustomShowForm()"
+                      class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                + Add Custom Show
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="error" class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+            {{ error }}
+            <button (click)="error = null" class="float-right font-bold">&times;</button>
+          </div>
+
+          <div *ngIf="loading" class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+          </div>
+
+          <div *ngIf="!loading && theater && getFilteredScreens().length > 0" class="bg-white rounded-lg shadow p-6">
+            <div *ngFor="let screen of getFilteredScreens()" class="mb-8">
+              <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ screen.name }}</h3>
+
+              <!-- Standard Time Slots -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <ng-container *ngFor="let timeSlot of dailyTimeSlots">
+                  <div class="border rounded-lg p-3">
+                    <ng-container *ngIf="getShowInSlot(screen._id, selectedDate, timeSlot) as allocatedShow; else emptySlot">
+                      <div class="bg-blue-50 p-3 rounded-lg relative group">
+                        <p class="font-medium truncate">{{ getMovieTitle(allocatedShow.movie_id) }}</p>
+                        <p class="text-xs text-blue-600 mt-1">{{ timeSlot }}</p>
+
+                        <div class="mt-2 flex space-x-2">
+                          <button (click)="openViewShowModal(allocatedShow)"
+                                  class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">
+                            View
+                          </button>
+                          <button (click)="openEditShowForm(allocatedShow)"
+                                  class="text-xs bg-blue-200 hover:bg-blue-300 text-blue-700 px-2 py-1 rounded">
+                            Edit
+                          </button>
+                          <button (click)="confirmDeleteShow(allocatedShow._id)"
+                                  class="text-xs bg-red-200 hover:bg-red-300 text-red-700 px-2 py-1 rounded">
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </ng-container>
+                    <ng-template #emptySlot>
+                      <button (click)="openAddShowForm(screen, timeSlot)"
+                              [disabled]="isPastShowtime(selectedDate, timeSlot)"
+                              class="w-full h-full border-2 border-dashed border-gray-300 rounded-lg p-3 text-gray-500 hover:border-gray-400 transition-colors duration-150 flex flex-col items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="text-sm">{{ timeSlot }}</span>
+                        <span class="text-xs mt-1">Add Show</span>
+                      </button>
+                    </ng-template>
+                  </div>
+                </ng-container>
+              </div>
+
+              <!-- Custom Shows for this Screen -->
+              <div *ngIf="getCustomShowsForScreen(screen._id).length > 0" class="mt-4">
+                <h4 class="text-md font-medium text-gray-700 mb-3">Custom Shows</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  <div *ngFor="let show of getCustomShowsForScreen(screen._id)" class="border rounded-lg p-3">
+                    <div class="bg-blue-50 p-3 rounded-lg relative">
+                      <p class="font-medium truncate">{{ getMovieTitle(show.movie_id) }}</p>
+                      <p class="text-xs text-blue-600 mt-1">{{ datePipe.transform(show.show_datetime, 'shortTime') }}</p>
+
+                      <div class="mt-2 flex space-x-2">
+                        <button (click)="openViewShowModal(show)"
+                                class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">
+                          View
+                        </button>
+                        <button (click)="openEditShowForm(show)"
+                                class="text-xs bg-blue-200 hover:bg-blue-300 text-blue-700 px-2 py-1 rounded">
+                          Edit
+                        </button>
+                        <button (click)="confirmDeleteShow(show._id)"
+                                class="text-xs bg-red-200 hover:bg-red-300 text-red-700 px-2 py-1 rounded">
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="!loading && getFilteredScreens().length === 0" class="text-gray-500 p-6 bg-white rounded-lg shadow mt-6">
+            No screens configured for this theater. Please add screens.
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- View Show Modal -->
+  <div *ngIf="showViewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-bold">Show Details</h2>
+        <button (click)="closeViewShowModal()" class="text-gray-500 hover:text-gray-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="flex items-center space-x-4">
+          <div class="flex-shrink-0">
+            <img [src]="getMoviePoster(selectedShow?.movie_id)"
+                 [alt]="getMovieTitle(selectedShow?.movie_id)"
+                 class="w-16 h-24 object-cover rounded">
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-gray-800">{{ getMovieTitle(selectedShow?.movie_id) }}</h3>
+            <p class="text-sm text-gray-600">{{ getScreenName(selectedShow?.screen_id) }}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-sm text-gray-500">Date</p>
+            <p class="font-medium">{{ datePipe.transform(selectedShow?.show_datetime, 'mediumDate') }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Time</p>
+            <p class="font-medium">{{ datePipe.transform(selectedShow?.show_datetime, 'shortTime') }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Normal Price</p>
+            <p class="font-medium">₹{{ selectedShow?.normal_price }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Premium Price</p>
+            <p class="font-medium">₹{{ selectedShow?.premium_price }}</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Status</p>
+            <p class="font-medium">
+              <span [class.text-green-600]="selectedShow?.is_active" [class.text-red-600]="!selectedShow?.is_active">
+                {{ selectedShow?.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-3 pt-4">
+          <button (click)="closeViewShowModal()" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Close
+          </button>
+          <button (click)="openEditShowForm(selectedShow!)" class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700">
+            Edit Show
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Show Form Modal -->
+  <div *ngIf="showFormVisible" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="absolute inset-0" (click)="closeShowForm()"></div>
+
+    <div class="relative bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+        <h2 class="text-xl font-bold">{{ isEditing ? 'Edit Show' : (isCustomShow ? 'Add Custom Show' : 'Add New Show') }}</h2>
+        <button (click)="closeShowForm()" class="text-gray-500 hover:text-gray-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form [formGroup]="showForm" (ngSubmit)="onSubmitShowForm()" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Movie*</label>
+            <select formControlName="movie_id" class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select a movie</option>
+              <ng-container *ngFor="let movie of filteredMovies">
+                <option [value]="movie._id">{{ movie.title }}</option>
+              </ng-container>
+            </select>
+            <div *ngIf="showForm.get('movie_id')?.invalid && showForm.get('movie_id')?.touched" class="text-red-500 text-xs mt-1">
+              Movie selection is required
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Screen*</label>
+            <select formControlName="screen_id" class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select a screen</option>
+              <option *ngFor="let screen of screens" [value]="screen._id">{{ screen.name }}</option>
+            </select>
+            <div *ngIf="showForm.get('screen_id')?.invalid && showForm.get('screen_id')?.touched" class="text-red-500 text-xs mt-1">
+              Screen selection is required
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Date*</label>
+              <input type="date" formControlName="show_date" [min]="todayDate"
+                     class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div *ngIf="showForm.get('show_date')?.invalid && showForm.get('show_date')?.touched" class="text-red-500 text-xs mt-1">
+                Valid date is required
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Time*</label>
+              <!-- MODIFICATION: Changed from <select> to <input type="time"> for flexible time input -->
+              <input type="time" formControlName="show_time"
+                     class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div *ngIf="showForm.get('show_time')?.invalid && showForm.get('show_time')?.touched" class="text-red-500 text-xs mt-1">
+                Valid time is required
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Normal Price (₹)*</label>
+              <input type="number" formControlName="normal_price" min="0"
+                     class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div *ngIf="showForm.get('normal_price')?.invalid && showForm.get('normal_price')?.touched" class="text-red-500 text-xs mt-1">
+                Valid price is required
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Premium Price (₹)*</label>
+              <input type="number" formControlName="premium_price" min="0"
+                     class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <div *ngIf="showForm.get('premium_price')?.invalid && showForm.get('premium_price')?.touched" class="text-red-500 text-xs mt-1">
+                Valid price is required
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="isEditing">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Show Status</label>
+            <label class="inline-flex items-center mt-2">
+              <input type="checkbox" formControlName="is_active" class="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+              <span class="ml-2">Active</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" (click)="closeShowForm()" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="showForm.invalid || loading"
+                  class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:bg-blue-300">
+            {{ isEditing ? 'Update Show' : 'Add Show' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div *ngIf="showDeleteConfirmation" class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+      <div class="p-6">
+        <h3 class="text-lg font-medium text-gray-900">Confirm Deletion</h3>
+        <div class="mt-2">
+          <p class="text-sm text-gray-500">Are you sure you want to delete this show? This action cannot be undone.</p>
+        </div>
+        <div class="mt-4 flex justify-end space-x-3">
+          <button (click)="showDeleteConfirmation = false" type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button (click)="deleteShow()" type="button" class="px-4 py-2 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
